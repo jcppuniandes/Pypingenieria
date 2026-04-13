@@ -183,11 +183,11 @@ export function useExport() {
     const dateStr = new Date().toLocaleDateString('es-ES').replace(/\//g, '-');
     const safeTopic = (topic || 'Marco_Teorico').replace(/[^a-z0-9]/gi, '_').substring(0, 20);
     
-    let fileName = \`\${safeTopic}_v\${versionIndex}_\${dateStr}.docx\`;
+    let fileName = `${safeTopic}_v${versionIndex}_${dateStr}.docx`;
     if (author && country) {
       const safeAuthor = author.replace(/[^a-zA-Z0-9]/g, '_');
       const safeCountry = country.replace(/[^a-zA-Z0-9]/g, '_');
-      fileName = \`\${safeAuthor}_\${safeCountry}.docx\`;
+      fileName = `${safeAuthor}_${safeCountry}.docx`;
     }
     
     saveAs(blob, fileName);
@@ -206,27 +206,27 @@ export function useExport() {
       .replace(/\*\*(.*?)\*\*/g, '\\textbf{$1}')
       .replace(/\*(.*?)\*/g, '\\textit{$1}');
 
-    const latexTemplate = \`\\documentclass[12pt,a4paper]{article}
+    const latexTemplate = `\\documentclass[12pt,a4paper]{article}
 \\usepackage[utf8]{inputenc}
 \\usepackage[spanish]{babel}
 \\usepackage{amsmath}
 \\usepackage{graphicx}
 \\usepackage{hyperref}
 
-\\title{\${displayTitle}}
-\\author{\${author || 'Autor'} \\\\ \${country || ''}}
+\\title{${displayTitle}}
+\\author{${author || 'Autor'} \\\\ ${country || ''}}
 \\date{\\today}
 
 \\begin{document}
 
 \\maketitle
 
-\${latexContent}
+${latexContent}
 
-\\end{document}\`;
+\\end{document}`;
 
     const blob = new Blob([latexTemplate], { type: 'text/plain;charset=utf-8' });
-    const fileName = \`\${displayTitle.substring(0, 30).replace(/[^a-z0-9]/gi, '_')}_V\${activeVersions.length}.tex\`;
+    const fileName = `${displayTitle.substring(0, 30).replace(/[^a-z0-9]/gi, '_')}_V${activeVersions.length}.tex`;
     saveAs(blob, fileName);
   };
 
@@ -295,7 +295,7 @@ export function useExport() {
       y += 7;
     });
 
-    const fileName = \`\${displayTitle.substring(0, 30).replace(/[^a-z0-9]/gi, '_')}_V\${activeVersions.length}_\${new Date().toISOString().split('T')[0]}.pdf\`;
+    const fileName = `${displayTitle.substring(0, 30).replace(/[^a-z0-9]/gi, '_')}_V${activeVersions.length}_${new Date().toISOString().split('T')[0]}.pdf`;
     doc.save(fileName);
   };
 

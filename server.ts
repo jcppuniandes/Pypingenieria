@@ -1,4 +1,4 @@
-import express from "express";
+import express, { Request, Response, NextFunction } from "express";
 import "dotenv/config";
 import { createServer as createViteServer } from "vite";
 import path from "path";
@@ -11,15 +11,39 @@ import crypto from "crypto";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+// --- Simple in-memory rate limiter (no extra dependency) ---
+const rateLimitMap = new Map<string, { count: number; resetAt: number }>();
+function rateLimit(maxRequests: number, windowMs: number) {
+  return (req: Request, res: Response, next: NextFunction) => {
+    const key = req.ip || 'unknown';
+    const now = Date.now();
+    const entry = rateLimitMap.get(key);
+    if (!entry || now > entry.resetAt) {
+      rateLimitMap.set(key, { count: 1, resetAt: now + windowMs });
+      return next();
+    }
+    entry.count += 1;
+    if (entry.count > maxRequests) {
+      return res.status(429).json({ error: 'Demasiadas solicitudes. Espera un momento.' });
+    }
+    next();
+  };
+}
+
 async function startServer() {
   const app = express();
-  const PORT = 3000;
+  const PORT = parseInt(process.env.PORT || '3000', 10);
 
   // Trust proxy is required for secure cookies behind a reverse proxy (like AI Studio)
   app.set('trust proxy', 1);
 
   app.use(express.json());
   app.use(cookieParser());
+  // SESSION_SECRET must be persistent — a random fallback invalidates sessions on every restart.
+  if (!process.env.SESSION_SECRET && process.env.NODE_ENV === 'production') {
+    console.error('FATAL: SESSION_SECRET env var is not set. All sessions will be lost on restart.');
+    process.exit(1);
+  }
   const sessionSecret = process.env.SESSION_SECRET || crypto.randomBytes(64).toString('hex');
   app.use(
     session({
@@ -99,11 +123,15 @@ async function startServer() {
     const { code, state, error } = req.query;
     
     if (error) {
+      // Escape the error string to prevent XSS (this value comes from an OAuth redirect URL param)
+      const safeError = String(error).replace(/[<>"'&]/g, c =>
+        ({ '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '&': '&amp;' }[c] ?? c)
+      );
       return res.status(400).send(`
         <html>
           <body style="font-family: sans-serif; padding: 20px; text-align: center;">
             <h2 style="color: #d32f2f;">Autenticación cancelada o fallida</h2>
-            <p>Google reportó: ${error}</p>
+            <p>Google reportó: ${safeError}</p>
             <p style="font-size: 12px; color: #666;">Por favor, cierra esta ventana e intenta nuevamente.</p>
           </body>
         </html>
@@ -641,7 +669,9 @@ async function startServer() {
   });
 
   // --- Gemini Proxy API ---
-  app.post("/api/gemini/generateContent", async (req, res) => {
+  // Rate limit: max 30 requests per minute per IP to protect API key costs.
+  const geminiRateLimit = rateLimit(30, 60 * 1000);
+  app.post("/api/gemini/generateContent", geminiRateLimit, async (req, res) => {
     try {
       if (!process.env.GEMINI_API_KEY) {
         return res.status(500).json({ error: "GEMINI_API_KEY no está configurada en el servidor." });
@@ -661,7 +691,7 @@ async function startServer() {
     }
   });
 
-  app.post("/api/gemini/embedContent", async (req, res) => {
+  app.post("/api/gemini/embedContent", geminiRateLimit, async (req, res) => {
     try {
       if (!process.env.GEMINI_API_KEY) {
         return res.status(500).json({ error: "GEMINI_API_KEY no está configurada en el servidor." });
@@ -694,6 +724,10 @@ async function startServer() {
 
   app.listen(PORT, "0.0.0.0", () => {
     console.log(`Server running on http://localhost:${PORT}`);
+    console.log(`Environment: ${process.env.NODE_ENV || 'development'}`);
+    if (!process.env.SESSION_SECRET) {
+      console.warn('WARNING: SESSION_SECRET is not set. Sessions will be lost on server restart.');
+    }
   });
 }
 

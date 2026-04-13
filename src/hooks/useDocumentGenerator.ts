@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { toast } from 'react-hot-toast';
+import { toast } from 'sonner';
 import { DocBlueprint, DocSection, SavedDoc, DocVersion } from '../types';
 import { DOC_TYPES, PAGE_SIZES, ACADEMIC_RULES, APA_STRICT_RULES, ZONA_GESTION_RULES, USER_STYLE_PROMPT } from '../lib/academic-constants';
 import { extractTextFromPDF } from '../services/pdf';

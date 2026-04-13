@@ -27,12 +27,21 @@ export const ClientEventsInput: React.FC<ClientEventsInputProps> = ({ onEventsCh
     }
   };
 
+  const MAX_FILE_SIZE_MB = 25;
+  const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024;
+
   const onDrop = useCallback(async (acceptedFiles: File[]) => {
     if (acceptedFiles.length === 0) return;
-    
+
+    const oversized = acceptedFiles.filter(f => f.size > MAX_FILE_SIZE_BYTES);
+    if (oversized.length > 0) {
+      setError(`Archivo(s) demasiado grande(s): ${oversized.map(f => f.name).join(', ')}. Máximo ${MAX_FILE_SIZE_MB} MB por archivo.`);
+      return;
+    }
+
     setIsExtracting(true);
     setError(null);
-    
+
     try {
       let combinedText = '';
       for (const file of acceptedFiles) {
