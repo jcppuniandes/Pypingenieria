@@ -1,0 +1,7 @@
+{
+  "name": "P\u0026P AI Claims - Auditoría Forense",
+  "description": "Plataforma profesional de P\u0026P Ingeniería y Proyectos SAS para el análisis forense de reclamaciones de construcción basada en estándares AACE y FIDIC.",
+  "requestFramePermissions": [
+    "microphone"
+  ]
+}

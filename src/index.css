@@ -1,0 +1,173 @@
+@import "tailwindcss";
+
+@layer base {
+  @media print {
+    @page {
+      margin: 20mm;
+      size: auto;
+    }
+    
+    body {
+      background: white !important;
+      color: black !important;
+      font-size: 12pt;
+    }
+
+    .print-hidden {
+      display: none !important;
+    }
+
+    .print-break-inside-avoid {
+      break-inside: avoid;
+    }
+
+    .print-break-after-page {
+      break-after: page;
+    }
+
+    /* Ensure charts are visible in print */
+    .recharts-responsive-container {
+      width: 800px !important;
+      height: 400px !important;
+    }
+
+    .h-\[300px\] {
+      height: 400px !important;
+      width: 800px !important;
+    }
+
+    .h-80 {
+      height: 400px !important;
+      width: 800px !important;
+    }
+  }
+}
+
+/* Custom scrollbar for the claims list */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 10px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #d1d1d1;
+  border-radius: 10px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #a1a1a1;
+}
+
+/* Styles for PDF export */
+.pdf-exporting {
+  background: white !important;
+  color: black !important;
+  width: 1200px !important;
+  max-width: 1200px !important;
+  padding: 20px !important;
+}
+
+.pdf-exporting .print\:hidden {
+  display: none !important;
+}
+
+.pdf-exporting .recharts-responsive-container {
+  width: 800px !important;
+  height: 400px !important;
+  min-width: 800px !important;
+}
+
+.pdf-exporting .h-\[300px\] {
+  height: 400px !important;
+  width: 800px !important;
+}
+
+.pdf-exporting .h-80 {
+  height: 400px !important;
+  width: 800px !important;
+}
+
+/* LaTeX Style for Academic Documents */
+.latex-style {
+  font-family: "Latin Modern Roman", "Computer Modern Roman", "Times New Roman", Times, serif;
+  color: #000;
+  text-align: justify;
+  line-height: 1.5;
+  font-size: 11pt;
+  padding: 2cm 2.5cm;
+  background: white;
+  box-shadow: 0 0 10px rgba(0,0,0,0.1);
+  margin: 0 auto;
+  max-width: 210mm; /* A4 Width */
+  min-height: 297mm; /* A4 Height */
+}
+
+.latex-style h1, .latex-style h2, .latex-style h3, .latex-style h4 {
+  font-family: "Latin Modern Roman", "Computer Modern Roman", "Times New Roman", Times, serif;
+  font-weight: bold;
+  margin-top: 1.5em;
+  margin-bottom: 0.8em;
+  color: #000;
+}
+
+.latex-style h1 {
+  font-size: 1.7em;
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 2em;
+}
+
+.latex-style h2 {
+  font-size: 1.3em;
+  border-bottom: none;
+  margin-top: 2em;
+}
+
+.latex-style h2::before {
+  content: counter(h2counter) ". ";
+  counter-increment: h2counter;
+}
+
+.latex-style {
+  counter-reset: h2counter;
+}
+
+.latex-style h3 {
+  font-size: 1.1em;
+  font-style: italic;
+}
+
+.latex-style p {
+  margin-bottom: 1em;
+  text-indent: 1.5em;
+}
+
+.latex-style h1 + p, 
+.latex-style h2 + p, 
+.latex-style h3 + p {
+  text-indent: 0;
+}
+
+.latex-style ul, .latex-style ol {
+  margin-top: 0.5em;
+  margin-bottom: 1em;
+  padding-left: 3em;
+}
+
+.latex-style li {
+  margin-bottom: 0.3em;
+}
+
+.latex-style blockquote {
+  margin: 1.5em 2.5em;
+  font-style: italic;
+  border-left: none;
+  padding: 0;
+  font-size: 10pt;
+}
+

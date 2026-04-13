@@ -1,0 +1,196 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) || request.resource.data.uid == request.auth.uid;
+    }
+
+    function uidNotModified() {
+      return !('uid' in request.resource.data) || request.resource.data.uid == resource.data.uid;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+          (request.auth.token.email == "repositorioiapyp@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+    function isValidUser(data) {
+      return hasRequiredFields(['uid', 'email', 'role']) &&
+             data.uid is string && data.uid == request.auth.uid &&
+             data.email is string &&
+             data.role in ['admin', 'user'];
+    }
+
+    function isValidSavedDoc(data) {
+      return hasRequiredFields(['id', 'topic', 'author', 'updatedAt', 'uid', 'versions']) &&
+             data.id is string && data.id.size() > 0 && data.id.size() < 100 &&
+             data.topic is string && data.topic.size() < 500 &&
+             data.author is string && data.author.size() < 500 &&
+             data.updatedAt is number &&
+             data.uid is string && data.uid.size() > 0 && data.uid.size() < 100 &&
+             data.versions is list && data.versions.size() < 1000 &&
+             (!('ragContext' in data) || (data.ragContext is string && data.ragContext.size() < 1000000));
+    }
+
+    function isValidAcademicReference(data) {
+      return hasRequiredFields(['id', 'title', 'authors', 'year', 'abstract', 'textContent', 'uid']) &&
+             data.id is string && data.id.size() > 0 && data.id.size() < 100 &&
+             data.title is string && data.title.size() < 1000 &&
+             data.authors is string && data.authors.size() < 1000 &&
+             data.year is string && data.year.size() < 50 &&
+             data.abstract is string && data.abstract.size() < 100000 &&
+             data.textContent is string && data.textContent.size() < 1000000 &&
+             data.uid is string && data.uid.size() > 0 && data.uid.size() < 100 &&
+             (!('doi' in data) || (data.doi is string && data.doi.size() < 500));
+    }
+
+    function isValidFeedbackItem(data) {
+      return hasRequiredFields(['id', 'text', 'date', 'source', 'uid']) &&
+             data.id is string && data.id.size() > 0 && data.id.size() < 100 &&
+             data.text is string && data.text.size() < 5000 &&
+             data.date is number &&
+             data.source is string && data.source.size() < 500 &&
+             data.uid is string && data.uid.size() > 0 && data.uid.size() < 100;
+    }
+
+    function isValidSavedAnalysis(data) {
+      return hasRequiredFields(['id', 'date', 'title', 'mode', 'result']) &&
+             data.id is string && data.id.size() > 0 && data.id.size() < 100 &&
+             data.date is string &&
+             data.title is string && data.title.size() < 500 &&
+             data.mode in ['review', 'discovery', 'rebuttal', 'shielding'] &&
+             data.result is map;
+    }
+
+    function isValidGoogleConfig(data) {
+      return hasRequiredFields(['tokens', 'email', 'updatedAt']) &&
+             (data.tokens == null || data.tokens is map) &&
+             (data.email == null || data.email is string) &&
+             data.updatedAt is number;
+    }
+
+    function isValidCallSummary(data) {
+      return hasRequiredFields(['id', 'date', 'summary', 'uid']) &&
+             data.id is string && data.id.size() > 0 &&
+             data.date is number &&
+             data.summary is string && data.summary.size() < 100000 &&
+             data.uid is string && data.uid == request.auth.uid;
+    }
+
+    function isValidEmailHistory(data) {
+      return hasRequiredFields(['id', 'date', 'subject', 'to', 'body', 'status', 'uid']) &&
+             data.id is string && data.id.size() > 0 &&
+             data.date is number &&
+             data.subject is string &&
+             data.to is string &&
+             data.body is string && data.body.size() < 100000 &&
+             data.status in ['draft', 'sent'] &&
+             data.uid is string && data.uid == request.auth.uid;
+    }
+
+    function isValidWorkTask(data) {
+      return hasRequiredFields(['id', 'createdAt', 'updatedAt', 'status', 'uid']) &&
+             data.id is string && data.id.size() > 0 &&
+             data.createdAt is number &&
+             data.updatedAt is number &&
+             data.status in ['pending', 'in_progress', 'completed'] &&
+             data.uid is string && data.uid == request.auth.uid &&
+             (!('emailSubject' in data) || data.emailSubject is string) &&
+             (!('emailBody' in data) || data.emailBody is string) &&
+             (!('emailFrom' in data) || data.emailFrom is string) &&
+             (!('callSummary' in data) || data.callSummary is string) &&
+             (!('callDate' in data) || data.callDate is number) &&
+             (!('title' in data) || data.title is string);
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isAuthenticated() && isValidUser(request.resource.data) && (request.resource.data.role == 'user' || isAdmin());
+      allow update: if isAuthenticated() && isValidUser(request.resource.data) && (request.resource.data.role == resource.data.role || isAdmin());
+      allow delete: if isAdmin();
+    }
+
+    match /users/{userId}/savedDocs/{docId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidSavedDoc(request.resource.data) && uidUnchanged();
+      allow update: if isOwner(userId) && isValidSavedDoc(request.resource.data) && uidNotModified();
+      allow delete: if isOwner(userId);
+    }
+
+    match /users/{userId}/library/{refId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidAcademicReference(request.resource.data) && uidUnchanged();
+      allow update: if isOwner(userId) && isValidAcademicReference(request.resource.data) && uidNotModified();
+      allow delete: if isOwner(userId);
+    }
+
+    match /users/{userId}/feedback/{feedbackId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidFeedbackItem(request.resource.data) && uidUnchanged();
+      allow update: if isOwner(userId) && isValidFeedbackItem(request.resource.data) && uidNotModified();
+      allow delete: if isOwner(userId);
+    }
+
+    match /users/{userId}/savedAnalyses/{analysisId} {
+      allow read: if isOwner(userId);
+      allow create, update: if isOwner(userId) && isValidSavedAnalysis(request.resource.data);
+      allow delete: if isOwner(userId);
+    }
+
+    match /users/{userId}/config/google_drive {
+      allow read: if isOwner(userId);
+      allow create, update: if isOwner(userId) && isValidGoogleConfig(request.resource.data);
+      allow delete: if isOwner(userId);
+    }
+
+    match /users/{userId}/config/gmail {
+      allow read: if isOwner(userId);
+      allow create, update: if isOwner(userId) && isValidGoogleConfig(request.resource.data);
+      allow delete: if isOwner(userId);
+    }
+
+    match /users/{userId}/callSummaries/{summaryId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidCallSummary(request.resource.data);
+      allow update: if isOwner(userId) && isValidCallSummary(request.resource.data) && uidNotModified();
+      allow delete: if isOwner(userId);
+    }
+
+    match /users/{userId}/emailHistory/{historyId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidEmailHistory(request.resource.data);
+      allow update: if isOwner(userId) && isValidEmailHistory(request.resource.data) && uidNotModified();
+      allow delete: if isOwner(userId);
+    }
+
+    match /users/{userId}/workTasks/{taskId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidWorkTask(request.resource.data);
+      allow update: if isOwner(userId) && isValidWorkTask(request.resource.data) && uidNotModified();
+      allow delete: if isOwner(userId);
+    }
+  }
+}
